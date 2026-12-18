@@ -83,7 +83,45 @@ body {
   padding: 16px;
   transition: background 0.3s ease, color 0.3s ease;
 }
+.bg-floats {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.float-glyph {
+  position: absolute;
+  bottom: -60px;
+  font-weight: 700;
+  color: var(--accent);
+  opacity: 0;
+  user-select: none;
+  will-change: transform, opacity;
+  animation: driftUp linear infinite;
+}
+[data-theme="dark"] .float-glyph {
+  color: #60a5fa;
+}
+@keyframes driftUp {
+  0% {
+    transform: translateY(0) translateX(0) rotate(0deg) scale(0.9);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.14;
+  }
+  85% {
+    opacity: 0.14;
+  }
+  100% {
+    transform: translateY(-115vh) translateX(var(--drift, 30px)) rotate(var(--rot, 18deg)) scale(1.1);
+    opacity: 0;
+  }
+}
 .app {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 820px;
   height: 100%;
@@ -585,6 +623,7 @@ footer {
 </style>
 </head>
 <body>
+<div class="bg-floats" id="bgFloats" aria-hidden="true"></div>
 <div class="app">
   <header>
     <div class="brand">
@@ -671,7 +710,7 @@ footer {
     <span class="footer-brand">
       <strong>Shabda AI</strong>
       <span>•</span>
-      <span>Made with</span>
+      <span>Crafted with</span>
       <span class="heart-icon" aria-label="love">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
           <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
@@ -1086,6 +1125,26 @@ clearBtn.onclick = function () {
   box.focus();
 };
 
+(function initFloatingGlyphs() {
+  var container = document.getElementById("bgFloats");
+  var glyphs = [
+    "अ", "অ", "த", "తె", "മ", "ગ", "ਪ", "ଓ",
+    "ک", "A", "文", "あ", "한", "ع", "Ñ", "Ω", "क", "খ"
+  ];
+  glyphs.forEach(function (char, i) {
+    var el = document.createElement("span");
+    el.className = "float-glyph";
+    el.textContent = char;
+    el.style.left = ((i / glyphs.length) * 96 + Math.random() * 4) + "%";
+    el.style.fontSize = (20 + Math.random() * 26) + "px";
+    el.style.animationDuration = (14 + Math.random() * 14) + "s";
+    el.style.animationDelay = (-Math.random() * 20) + "s";
+    el.style.setProperty("--drift", (Math.random() * 70 - 35).toFixed(0) + "px");
+    el.style.setProperty("--rot", (Math.random() * 36 - 18).toFixed(0) + "deg");
+    container.appendChild(el);
+  });
+})();
+
 addMessage("bot", WELCOME, false);
 </script>
 </body>
@@ -1162,5 +1221,5 @@ if (!API_KEY) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`Shabda AI running on http://${HOST}:${PORT}. ctrl+c to stop.`);
+  console.log(`Shabda AI running on http://${HOST}:${PORT}.`);
 });
