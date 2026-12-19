@@ -1192,34 +1192,47 @@ function readBody(req) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
-  if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    return res.end(PAGE);
-  }
-  if (req.method === "POST" && req.url === "/chat") {
+async function handler(req, res) {
+  if (req.method === "POST") {
     const send = (code, obj) => {
       res.writeHead(code, { "Content-Type": "application/json" });
       res.end(JSON.stringify(obj));
     };
+    if (!API_KEY) {
+      return send(500, { error: "GEMINI_API_KEY is not set in Vercel Environment Variables." });
+    }
     try {
-      const { messages } = JSON.parse(await readBody(req));
-      if (!Array.isArray(messages) || messages.length === 0) return send(400, { error: "No messages" });
+      const payload = req.body
+        ? (typeof req.body === "string" ? JSON.parse(req.body) : req.body)
+        : JSON.parse(await readBody(req));
+      const { messages } = payload;
+      if (!Array.isArray(messages) || messages.length === 0) {
+        return send(400, { error: "No messages" });
+      }
       send(200, { reply: await askGemini(messages) });
     } catch (err) {
       send(500, { error: err.message });
     }
     return;
   }
+
+  if (req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    return res.end(PAGE);
+  }
+
   res.writeHead(404);
   res.end("Not found");
-});
-
-if (!API_KEY) {
-  console.error("Missing GEMINI_API_KEY environment variable.");
-  process.exit(1);
 }
 
-server.listen(PORT, HOST, () => {
-  console.log(`Shabda AI running on http://${HOST}:${PORT}.`);
-});
+module.exports = handler;
+
+if (require.main === module) {
+  if (!API_KEY) {
+    console.error("Missing GEMINI_API_KEY environment variable.");
+    process.exit(1);
+  }
+  http.createServer(handler).listen(PORT, HOST, () => {
+    console.log(`Shabda AI running on http://${HOST}:${PORT} (model: ${MODEL})`);
+  });
+}
